@@ -85,9 +85,8 @@
             background-color: darkred;
         }
 
-        .disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
+        .slider-container {
+            margin-bottom: 20px;
         }
     </style>
 </head>
@@ -109,11 +108,11 @@
                 API Key:
                 <input type="text" id="api-key" placeholder="Enter API Key">
             </label>
-            <label>
-                Temperature:
-                <input type="range" id="temperature" min="0" max="2" step="0.1" value="1">
-                <span id="temperature-value">1</span>
-            </label>
+        </div>
+
+        <div class="slider-container">
+            <label for="temperature-slider">Temperature: <span id="temperature-value">1.0</span></label>
+            <input type="range" id="temperature-slider" min="0" max="2" step="0.1" value="1">
         </div>
 
         <div class="chat-box" id="chat-box">
@@ -135,23 +134,13 @@
         const apiUrlInput = document.getElementById('api-url');
         const modelNameInput = document.getElementById('model-name');
         const apiKeyInput = document.getElementById('api-key');
-        const temperatureInput = document.getElementById('temperature');
+        const temperatureSlider = document.getElementById('temperature-slider');
         const temperatureValue = document.getElementById('temperature-value');
 
         let conversationHistory = [];
 
-        // Update temperature value display
-        temperatureInput.addEventListener('input', () => {
-            temperatureValue.textContent = temperatureInput.value;
-        });
-
-        // Load saved settings from cookies
-        document.addEventListener('DOMContentLoaded', () => {
-            apiUrlInput.value = getCookie('apiUrl') || '';
-            modelNameInput.value = getCookie('modelName') || '';
-            apiKeyInput.value = getCookie('apiKey') || '';
-            temperatureInput.value = getCookie('temperature') || '1';
-            temperatureValue.textContent = temperatureInput.value;
+        temperatureSlider.addEventListener('input', () => {
+            temperatureValue.textContent = temperatureSlider.value;
         });
 
         sendButton.addEventListener('click', async () => {
@@ -159,27 +148,18 @@
             const apiUrl = apiUrlInput.value;
             const modelName = modelNameInput.value;
             const apiKey = apiKeyInput.value;
-            const temperature = parseFloat(temperatureInput.value);
+            const temperature = parseFloat(temperatureSlider.value);
 
             if (!message || !apiUrl || !modelName || !apiKey) {
                 alert('Please fill in all fields.');
                 return;
             }
 
-            sendButton.disabled = true;
-            sendButton.classList.add('disabled');
+            sendButton.disabled = true; // Disable send button
 
-            // Save settings to cookies
-            setCookie('apiUrl', apiUrl, 30);
-            setCookie('modelName', modelName, 30);
-            setCookie('apiKey', apiKey, 30);
-            setCookie('temperature', temperature, 30);
-
-            // Display user message
             displayMessage(message, 'user');
-            conversationHistory.push({ role: 'user', content: message });
+            updateConversationHistory();
 
-            // Send message to GPT
             try {
                 const response = await fetch(apiUrl, {
                     method: 'POST',
@@ -196,23 +176,20 @@
 
                 const data = await response.json();
                 const assistantMessage = data.choices[0].message.content.trim();
+                const inputTokens = data.usage.prompt_tokens;
+                const outputTokens = data.usage.completion_tokens;
 
                 displayMessage(assistantMessage, 'assistant');
                 conversationHistory.push({ role: 'assistant', content: assistantMessage });
 
-                // Show token counts
-                const inputTokens = data.usage.total_tokens - data.usage.completion_tokens;
-                const outputTokens = data.usage.completion_tokens;
                 alert(`Input Tokens: ${inputTokens}\nOutput Tokens: ${outputTokens}`);
-
             } catch (error) {
                 console.error('Error:', error);
                 displayMessage('Error communicating with the GPT API.', 'assistant');
+            } finally {
+                sendButton.disabled = false; // Re-enable send button
+                userInput.value = '';
             }
-
-            sendButton.disabled = false;
-            sendButton.classList.remove('disabled');
-            userInput.value = '';
         });
 
         deleteButton.addEventListener('click', () => {
@@ -232,26 +209,19 @@
             messageDiv.className = `chat-message ${sender} editable`;
             messageDiv.contentEditable = true;
             messageDiv.innerText = message;
+            messageDiv.addEventListener('input', updateConversationHistory);
             chatBox.appendChild(messageDiv);
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
-        function setCookie(name, value, days) {
-            const d = new Date();
-            d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
-            const expires = `expires=${d.toUTCString()}`;
-            document.cookie = `${name}=${value};${expires};path=/`;
-        }
-
-        function getCookie(name) {
-            const nameEQ = `${name}=`;
-            const ca = document.cookie.split(';');
-            for (let i = 0; i < ca.length; i++) {
-                let c = ca[i];
-                while (c.charAt(0) === ' ') c = c.substring(1);
-                if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
-            }
-            return null;
+        function updateConversationHistory() {
+            conversationHistory = [];
+            const messages = chatBox.querySelectorAll('.chat-message');
+            messages.forEach(msg => {
+                const role = msg.classList.contains('user') ? 'user' : 'assistant';
+                const content = msg.innerText;
+                conversationHistory.push({ role, content });
+            });
         }
     </script>
 </body>
