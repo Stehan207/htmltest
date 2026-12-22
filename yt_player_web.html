@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT Player BLE (Web)</title>
+  <style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #eef2f6;
+  --border: #d5dce4;
+  --text: #1c2430;
+  --muted: #5a6778;
+  --primary: #1a56db;
+  --primary-text: #ffffff;
+  --tonal-bg: #e8eefc;
+  --tonal-text: #1e3a8a;
+  --danger: #c62828;
+  --danger-bg: #fdecec;
+  --danger-text: #8e1c1c;
+  --ok-bg: #e8f5e9;
+  --ok-text: #1b5e20;
+  --local-bg: #fff3e0;
+  --local-text: #9a3412;
+  --rx-color: #6a1b9a;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f141b;
+    --surface: #18202b;
+    --surface-alt: #222c3a;
+    --border: #324054;
+    --text: #e6ecf3;
+    --muted: #9aa8ba;
+    --primary: #4c82f7;
+    --primary-text: #0b1220;
+    --tonal-bg: #233352;
+    --tonal-text: #c7d9ff;
+    --danger: #ef5350;
+    --danger-bg: #3b1d20;
+    --danger-text: #ffb4b4;
+    --ok-bg: #16301d;
+    --ok-text: #a5e0b3;
+    --local-bg: #3a2713;
+    --local-text: #fdba74;
+    --rx-color: #ce93d8;
+    --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.small {
+  font-size: 0.82rem;
+}
+
+.muted-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error-text {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.86rem;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.header-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.app-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 899px) {
+  .layout-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.col-left,
+.col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.banner-error {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.banner-error p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-disconnected {
+  background: #757575;
+}
+
+.dot-connecting {
+  background: #1976d2;
+}
+
+.dot-ready {
+  background: #2e7d32;
+}
+
+.dot-error {
+  background: var(--danger);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.82rem;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.btn-outlined {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-tonal {
+  background: var(--tonal-bg);
+  color: var(--tonal-text);
+}
+
+.btn-danger-tonal {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-text {
+  background: transparent;
+  color: var(--text);
+}
+
+.btn-text.danger {
+  color: var(--danger);
+}
+
+.btn-text.muted {
+  color: var(--muted);
+}
+
+.field-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.input-group {
+  display: flex;
+  gap: 6px;
+}
+
+.input-group input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.drop-zone.drag-over {
+  border-color: var(--primary);
+  background: var(--tonal-bg);
+}
+
+.extracted-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 0.86rem;
+}
+
+.cmd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cmd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+}
+
+.cmd-ja {
+  font-size: 0.92rem;
+}
+
+.cmd-code {
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2px 0;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.switch-row span {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch-title {
+  font-size: 0.92rem;
+}
+
+.toggle-input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
+}
+
+.step-row {
+  display: grid;
+  grid-template-columns: 1fr 78px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.step-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.step-label {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.shortcut-hint {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0.7;
+}
+
+.playlist-list,
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.playlist-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.playlist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.playlist-row:last-child {
+  border-bottom: 0;
+}
+
+.playlist-row.active {
+  background: var(--tonal-bg);
+  border-radius: 8px;
+}
+
+.playlist-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.playlist-info.clickable {
+  cursor: pointer;
+}
+
+.playlist-title {
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.badge-local {
+  background: var(--local-bg);
+  color: var(--local-text);
+}
+
+.badge-active {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.playlist-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.last-log {
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.last-log.success {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.last-log.failure {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.last-log-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.log-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.log-row:last-child {
+  border-bottom: 0;
+}
+
+.log-time {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.log-dir {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.log-dir.tx {
+  color: var(--primary);
+}
+
+.log-dir.rx {
+  color: var(--rx-color);
+}
+
+.log-payload {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.log-status {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.log-status.ok {
+  color: #2e7d32;
+}
+
+.log-status.ng {
+  color: var(--danger);
+}
+
+.log-detail {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modal {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px;
+  max-width: 420px;
+  width: calc(100% - 32px);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.modal h3 {
+  margin: 0 0 8px;
+}
+
+.modal p {
+  margin: 4px 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>YT Player BLE</h1>
+    <span class="header-sub">Web Bluetooth Controller (BLE_spec v1.1)</span>
+  </header>
+
+  <main class="app-main">
+    <section id="env-banner" class="card banner-error" hidden>
+      <h2>Web Bluetooth を利用できません</h2>
+      <p id="env-reason"></p>
+    </section>
+
+    <div class="layout-grid">
+      <div class="col-left">
+        <section class="card" aria-labelledby="conn-heading">
+          <div class="row-between">
+            <div class="status-title">
+              <span id="status-dot" class="status-dot dot-disconnected" aria-hidden="true"></span>
+              <h2 id="status-label">BLE状態: 未接続</h2>
+            </div>
+          </div>
+          <p id="device-info" class="muted-text">Raspberry Pi (Service 8f4c2a10-...)</p>
+          <p id="connection-error" class="error-text" hidden></p>
+          <div class="btn-row">
+            <button id="btn-connect" type="button" class="btn btn-primary">デバイスを選択して接続</button>
+            <button id="btn-reconnect" type="button" class="btn btn-outlined" disabled>再接続</button>
+            <button id="btn-disconnect" type="button" class="btn btn-outlined" disabled>切断</button>
+          </div>
+        </section>
+
+        <section id="drop-zone" class="card drop-zone" aria-labelledby="video-heading">
+          <h2 id="video-heading">動画URL・ID送信</h2>
+          <label for="video-input" class="field-label">YouTube URL または 11文字の動画ID（ここへドロップ可）</label>
+          <div class="input-group">
+            <input
+              id="video-input"
+              type="text"
+              placeholder="https://youtu.be/dQw4w9WgXcQ"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button id="btn-paste" type="button" class="btn btn-outlined btn-sm">貼付</button>
+            <button id="btn-clear-input" type="button" class="btn btn-text btn-sm" disabled>クリア</button>
+          </div>
+          <div id="extracted-badge" class="extracted-badge mono" hidden></div>
+          <p id="input-error" class="error-text" hidden></p>
+          <button id="btn-send-video" type="button" class="btn btn-primary full-width" disabled>動画IDを送信</button>
+        </section>
+
+        <section class="card" aria-labelledby="ctrl-heading">
+          <h2 id="ctrl-heading">再生・音量・明るさ操作</h2>
+          <div class="cmd-grid">
+            <button id="btn-play" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">再生</span>
+              <span class="cmd-code mono">CMD:PLAY</span>
+            </button>
+            <button id="btn-stop" type="button" class="btn btn-danger-tonal cmd-btn" disabled>
+              <span class="cmd-ja">停止</span>
+              <span class="cmd-code mono">CMD:STOP</span>
+            </button>
+            <button id="btn-prev" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">前の曲／先頭</span>
+              <span class="cmd-code mono">CMD:PREV</span>
+            </button>
+            <button id="btn-next" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">次の曲</span>
+              <span class="cmd-code mono">CMD:NEXT</span>
+            </button>
+          </div>
+
+          <hr class="divider">
+
+          <label class="switch-row" for="seq-switch">
+            <span>
+              <strong class="switch-title">連続再生（リスト順）</strong>
+              <span id="seq-label" class="cmd-code mono">OFF (CMD:SEQ_OFF)</span>
+            </span>
+            <input id="seq-switch" type="checkbox" class="toggle-input" disabled>
+          </label>
+
+          <hr class="divider">
+
+          <div class="step-row">
+            <button id="btn-vol-down" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">音量－</span>
+              <span class="cmd-code mono">CMD:VOL_DOWN</span>
+            </button>
+            <div class="step-value">
+              <span class="step-label">音量</span>
+              <strong id="vol-value" class="mono">--</strong>
+            </div>
+            <button id="btn-vol-up" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">音量＋</span>
+              <span class="cmd-code mono">CMD:VOL_UP</span>
+            </button>
+          </div>
+
+          <div class="step-row">
+            <button id="btn-brt-down" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">明るさ－</span>
+              <span class="cmd-code mono">CMD:BRT_DOWN</span>
+            </button>
+            <div class="step-value">
+              <span class="step-label">明るさ</span>
+              <strong id="brt-value" class="mono">--</strong>
+            </div>
+            <button id="btn-brt-up" type="button" class="btn btn-tonal cmd-btn" disabled>
+              <span class="cmd-ja">明るさ＋</span>
+              <span class="cmd-code mono">CMD:BRT_UP</span>
+            </button>
+          </div>
+
+          <p class="shortcut-hint">
+            ショートカット: Space 再生/停止 · ←/p 前 · →/n 次 · ↑/+ ↓/- 音量 · [ ] 明るさ · r 更新
+          </p>
+        </section>
+      </div>
+
+      <div class="col-right">
+        <section class="card" aria-labelledby="playlist-heading">
+          <div class="row-between">
+            <h2 id="playlist-heading">再生リスト (0件)</h2>
+            <button id="btn-refresh-list" type="button" class="btn btn-outlined btn-sm" disabled>更新</button>
+          </div>
+          <div id="playlist-progress" class="progress-wrap" hidden>
+            <div class="progress-bar"></div>
+            <span class="muted-text small">リストを受信中…</span>
+          </div>
+          <p id="playlist-error" class="error-text" hidden></p>
+          <p id="playlist-empty" class="muted-text small">リストがありません（接続後に「更新」で取得できます）</p>
+          <ul id="playlist-list" class="playlist-list"></ul>
+        </section>
+
+        <section class="card" aria-labelledby="log-heading">
+          <div class="row-between">
+            <h2 id="log-heading">送信結果・通知ログ</h2>
+            <button id="btn-clear-logs" type="button" class="btn btn-text btn-sm">ログ消去</button>
+          </div>
+          <div id="last-log-box" class="last-log success" hidden>
+            <div id="last-log-title" class="last-log-title mono"></div>
+            <div id="last-log-detail" class="small"></div>
+          </div>
+          <p id="log-empty" class="muted-text small">履歴はまだありません</p>
+          <ul id="log-list" class="log-list"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="delete-dialog" class="modal">
+    <h3>リストから削除</h3>
+    <p id="delete-title"></p>
+    <p id="delete-id" class="muted-text mono small"></p>
+    <p id="delete-protected-note" class="error-text small" hidden>
+      ※ ローカル動画は Raspberry Pi 側で保護されているため、送信しても ERR:PROTECTED として拒否されます。
+    </p>
+    <div class="modal-actions">
+      <button id="btn-delete-cancel" type="button" class="btn btn-text">キャンセル</button>
+      <button id="btn-delete-confirm" type="button" class="btn btn-danger">削除</button>
+    </div>
+  </dialog>
+
+  <script>
+// Generated by build.mjs for direct file:// and classic <script> execution.
+(() => {
+  "use strict";
+
+  // --- src/bleConstants.js ---
+/**
+ * BLE GATT UUID constants and limits aligned with BLE_spec.md v1.1.
+ */
+const SERVICE_UUID = "8f4c2a10-6b3e-4d91-9a72-1e5c8b04d2a1";
+const WRITE_CHAR_UUID = "8f4c2a11-6b3e-4d91-9a72-1e5c8b04d2a1";
+const NOTIFY_CHAR_UUID = "8f4c2a12-6b3e-4d91-9a72-1e5c8b04d2a1";
+const LIST_NOTIFY_CHAR_UUID = "8f4c2a13-6b3e-4d91-9a72-1e5c8b04d2a1";
+
+const MAX_PAYLOAD_BYTES = 20;
+
+  // --- src/commandType.js ---
+/**
+ * Supported BLE control commands (`CMD:<CODE>`) per BLE_spec.md v1.1.
+ */
+const CommandType = Object.freeze({
+  PLAY: Object.freeze({ code: "PLAY", labelJa: "再生" }),
+  STOP: Object.freeze({ code: "STOP", labelJa: "停止" }),
+  VOL_UP: Object.freeze({ code: "VOL_UP", labelJa: "音量＋" }),
+  VOL_DOWN: Object.freeze({ code: "VOL_DOWN", labelJa: "音量－" }),
+  BRT_UP: Object.freeze({ code: "BRT_UP", labelJa: "明るさ＋" }),
+  BRT_DOWN: Object.freeze({ code: "BRT_DOWN", labelJa: "明るさ－" }),
+  LIST: Object.freeze({ code: "LIST", labelJa: "リスト取得" }),
+  NEXT: Object.freeze({ code: "NEXT", labelJa: "次の曲" }),
+  PREV: Object.freeze({ code: "PREV", labelJa: "前の曲" }),
+  SEQ_ON: Object.freeze({ code: "SEQ_ON", labelJa: "連続再生ON" }),
+  SEQ_OFF: Object.freeze({ code: "SEQ_OFF", labelJa: "連続再生OFF" }),
+});
+
+const ALLOWED_COMMAND_CODES = new Set(
+  Object.values(CommandType).map((entry) => entry.code),
+);
+
+function toCommandPayload(command) {
+  const code = typeof command === "string" ? command : command?.code;
+  return `CMD:${code}`;
+}
+
+  // --- src/youtubeIdParser.js ---
+const VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+const URL_REGEX = /https?:\/\/[^\s<>"']+/g;
+const TRAILING_PUNCTUATION = new Set([")", "]", ",", ".", "。", "、", "」", "】", ">", "'"]);
+
+const YOUTU_BE_HOSTS = new Set(["youtu.be", "www.youtu.be"]);
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+]);
+const PATH_PREFIXES = new Set(["shorts", "live", "embed", "v"]);
+
+function isValidVideoId(candidate) {
+  return typeof candidate === "string" && VIDEO_ID_REGEX.test(candidate);
+}
+
+function trimTrailingPunctuation(rawUrl) {
+  let end = rawUrl.length;
+  while (end > 0 && TRAILING_PUNCTUATION.has(rawUrl[end - 1])) {
+    end -= 1;
+  }
+  return rawUrl.slice(0, end);
+}
+
+function extractFromUrl(rawUrl) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase();
+  const segments = url.pathname
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    });
+
+  if (YOUTU_BE_HOSTS.has(host)) {
+    const candidate = segments[0] ?? null;
+    return isValidVideoId(candidate) ? candidate : null;
+  }
+
+  if (YOUTUBE_HOSTS.has(host)) {
+    const first = segments[0]?.toLowerCase() ?? "";
+    if (first === "watch" || segments.length === 0) {
+      const videoParam = url.searchParams.get("v");
+      if (isValidVideoId(videoParam)) {
+        return videoParam;
+      }
+    }
+    if (PATH_PREFIXES.has(first) && segments.length >= 2) {
+      const candidate = segments[1];
+      if (isValidVideoId(candidate)) {
+        return candidate;
+      }
+    }
+  }
+
+  return null;
+}
+
+function extractVideoId(input) {
+  if (typeof input !== "string" || input.trim().length === 0) {
+    return null;
+  }
+  const matches = input.matchAll(URL_REGEX);
+  for (const match of matches) {
+    const cleaned = trimTrailingPunctuation(match[0]);
+    const extracted = extractFromUrl(cleaned);
+    if (extracted !== null) {
+      return extracted;
+    }
+  }
+  return null;
+}
+
+function extractVideoIdOrRaw(input) {
+  if (typeof input !== "string") {
+    return null;
+  }
+  const trimmed = input.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (isValidVideoId(trimmed)) {
+    return trimmed;
+  }
+  return extractVideoId(trimmed);
+}
+
+  // --- src/payloadBuilder.js ---
+/**
+ * Builds and validates BLE write payloads (printable US-ASCII, no CR/LF, <= 20 bytes).
+ */
+function buildVideoIdPayload(videoId) {
+  if (!isValidVideoId(videoId)) {
+    throw new Error(`Invalid YouTube video ID: ${String(videoId)}`);
+  }
+  return validateAndEncode(`VID:${videoId}`);
+}
+
+function buildDeletePayload(videoId) {
+  if (!isValidVideoId(videoId)) {
+    throw new Error(`Invalid video ID for deletion: ${String(videoId)}`);
+  }
+  return validateAndEncode(`DEL:${videoId}`);
+}
+
+function buildCommandPayload(command) {
+  return validateAndEncode(toCommandPayload(command));
+}
+
+function validateAndEncode(payload) {
+  if (typeof payload !== "string") {
+    throw new Error("Payload must be a string");
+  }
+  if (payload.length === 0) {
+    throw new Error("Payload must not be empty");
+  }
+  if (payload.length > MAX_PAYLOAD_BYTES) {
+    throw new Error(`Payload exceeds ${MAX_PAYLOAD_BYTES} bytes: ${payload.length}`);
+  }
+
+  const bytes = new Uint8Array(payload.length);
+  for (let i = 0; i < payload.length; i += 1) {
+    const code = payload.charCodeAt(i);
+    if (code === 0x0d || code === 0x0a) {
+      throw new Error("Payload must not contain CR/LF");
+    }
+    if (code < 0x20 || code > 0x7e) {
+      throw new Error("Payload must contain printable US-ASCII only");
+    }
+    bytes[i] = code;
+  }
+
+  const colonIndex = payload.indexOf(":");
+  if (colonIndex <= 0 || colonIndex >= payload.length - 1) {
+    throw new Error("Payload must follow <TYPE>:<VALUE> format");
+  }
+
+  const type = payload.slice(0, colonIndex);
+  const value = payload.slice(colonIndex + 1);
+
+  if (type === "VID") {
+    if (!isValidVideoId(value)) {
+      throw new Error(`Invalid video ID in VID payload: ${value}`);
+    }
+  } else if (type === "DEL") {
+    if (!isValidVideoId(value)) {
+      throw new Error(`Invalid video ID in DEL payload: ${value}`);
+    }
+  } else if (type === "CMD") {
+    if (!ALLOWED_COMMAND_CODES.has(value)) {
+      throw new Error(`Unsupported command in CMD payload: ${value}`);
+    }
+  } else {
+    throw new Error(`Unsupported payload type: ${type}`);
+  }
+
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_PAYLOAD_BYTES) {
+    throw new Error(`Encoded payload byte length out of range: ${bytes.byteLength}`);
+  }
+  return bytes;
+}
+
+  // --- src/listFrameAssembler.js ---
+const BYTE_B = 0x42; // 'B'
+const BYTE_D = 0x44; // 'D'
+const BYTE_E = 0x45; // 'E'
+const BYTE_COLON = 0x3a; // ':'
+
+const listAsciiDecoder = new TextDecoder("ascii", { fatal: true });
+const listUtf8Decoder = new TextDecoder("utf-8", { fatal: true });
+
+function toUint8Array(rawFrame) {
+  if (rawFrame instanceof Uint8Array) {
+    return rawFrame;
+  }
+  if (rawFrame instanceof DataView) {
+    return new Uint8Array(rawFrame.buffer, rawFrame.byteOffset, rawFrame.byteLength);
+  }
+  throw new TypeError("List frame must be a Uint8Array or DataView");
+}
+
+function parseNonNegativeInt(frame, offset) {
+  if (offset >= frame.byteLength) {
+    return null;
+  }
+  let text;
+  try {
+    text = listAsciiDecoder.decode(frame.subarray(offset));
+  } catch {
+    return null;
+  }
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+  const value = Number.parseInt(text, 10);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function mergeChunks(chunks) {
+  let totalLength = 0;
+  for (const chunk of chunks) {
+    totalLength += chunk.byteLength;
+  }
+  const merged = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+/**
+ * Reassembles chunked BLE List Notify frames (`B:<N>` -> `D:<bytes>`... -> `E:<N>`)
+ * as raw UTF-8 byte arrays before decoding so multi-byte characters split across
+ * packet boundaries never corrupt.
+ */
+class ListFrameAssembler {
+  constructor() {
+    this.inProgress = false;
+    this.expectedCount = 0;
+    this.chunks = [];
+  }
+
+  reset() {
+    this.inProgress = false;
+    this.expectedCount = 0;
+    this.chunks = [];
+  }
+
+  feed(rawFrame) {
+    const frame = toUint8Array(rawFrame);
+    if (frame.byteLength < 2 || frame[1] !== BYTE_COLON) {
+      this.reset();
+      return { type: "failed", reason: "不正なリストフレーム形式です" };
+    }
+
+    const prefix = frame[0];
+    if (prefix === BYTE_B) {
+      const count = parseNonNegativeInt(frame, 2);
+      if (count === null) {
+        this.reset();
+        return { type: "failed", reason: "開始フレーム(B:)の件数が不正です" };
+      }
+      this.chunks = [];
+      this.expectedCount = count;
+      this.inProgress = true;
+      return { type: "started", expectedCount: count };
+    }
+
+    if (prefix === BYTE_D) {
+      if (!this.inProgress) {
+        return {
+          type: "failed",
+          reason: "開始フレーム(B:)前にデータフレームを受信しました",
+        };
+      }
+      if (frame.byteLength > 2) {
+        // Copy out of any transient DataView backing buffer.
+        this.chunks.push(frame.slice(2));
+      }
+      return { type: "in_progress" };
+    }
+
+    if (prefix === BYTE_E) {
+      if (!this.inProgress) {
+        return {
+          type: "failed",
+          reason: "開始フレーム(B:)前に終了フレームを受信しました",
+        };
+      }
+      const endCount = parseNonNegativeInt(frame, 2);
+      const startCount = this.expectedCount;
+      const savedChunks = this.chunks;
+      this.reset();
+
+      if (endCount === null) {
+        return { type: "failed", reason: "終了フレーム(E:)の件数が不正です" };
+      }
+      if (endCount !== startCount) {
+        return {
+          type: "failed",
+          reason: `リスト件数が一致しません (開始=${startCount}, 終了=${endCount})`,
+        };
+      }
+
+      return this.#decodeBody(savedChunks, endCount);
+    }
+
+    this.reset();
+    return { type: "failed", reason: "不明なリストフレーム接頭辞です" };
+  }
+
+  #decodeBody(chunks, expectedCount) {
+    const merged = mergeChunks(chunks);
+    let text;
+    try {
+      text = listUtf8Decoder.decode(merged);
+    } catch {
+      return { type: "failed", reason: "リストデータのUTF-8デコードに失敗しました" };
+    }
+
+    const items = [];
+    for (const rawLine of text.split("\n")) {
+      const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+      if (line.length === 0) {
+        continue;
+      }
+      const tabIndex = line.indexOf("\t");
+      if (tabIndex < 0) {
+        return { type: "failed", reason: "リスト行にタブ区切りがありません" };
+      }
+      const videoId = line.slice(0, tabIndex);
+      const title = line.slice(tabIndex + 1);
+      items.push({
+        videoId,
+        title,
+        isLikelyLocal: videoId.startsWith("L_"),
+      });
+    }
+
+    if (items.length !== expectedCount) {
+      return {
+        type: "failed",
+        reason: `リスト復元件数が一致しません (期待=${expectedCount}, 実際=${items.length})`,
+      };
+    }
+    return { type: "completed", items };
+  }
+}
+
+  // --- src/controlNotificationParser.js ---
+const controlUtf8Decoder = new TextDecoder("utf-8", { fatal: false });
+
+const ERROR_SUMMARIES = Object.freeze({
+  "ERR:PROTECTED": "ローカル動画のため削除できません",
+  "ERR:NOT_FOUND": "対象の動画がリストに見つかりません",
+  "ERR:NO_VIDEO": "再生可能な動画がありません",
+  "ERR:EXTRACT": "動画ストリームの取得に失敗しました",
+  "ERR:PLAYBACK": "動画の再生に失敗しました",
+  "ERR:FORMAT": "送信フォーマットエラー",
+  "ERR:VID": "動画ID形式エラー",
+  "ERR:CMD": "未対応のコマンドです",
+});
+
+function decodeToString(input) {
+  if (typeof input === "string") {
+    return input;
+  }
+  if (input instanceof Uint8Array) {
+    return controlUtf8Decoder.decode(input);
+  }
+  if (input instanceof DataView) {
+    return controlUtf8Decoder.decode(
+      new Uint8Array(input.buffer, input.byteOffset, input.byteLength),
+    );
+  }
+  return String(input ?? "");
+}
+
+function parseBoundedInt(text, min, max) {
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+  const value = Number.parseInt(text, 10);
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    return null;
+  }
+  return value;
+}
+
+/**
+ * Parses Control Notify (`8f4c2a12-...`) ASCII payloads from Raspberry Pi.
+ */
+function parseControlNotification(input) {
+  const raw = decodeToString(input).trim();
+
+  if (raw === "OK:PLAY") {
+    return { kind: "play_ack", raw, isSuccess: true, summaryJa: "再生／再開" };
+  }
+  if (raw === "OK:STOP") {
+    return { kind: "stop_ack", raw, isSuccess: true, summaryJa: "停止／一時停止" };
+  }
+  if (raw === "OK:NEXT") {
+    return { kind: "next_ack", raw, isSuccess: true, summaryJa: "次の曲へ切替" };
+  }
+  if (raw === "OK:PREV") {
+    return { kind: "prev_ack", raw, isSuccess: true, summaryJa: "前の曲／先頭へ移動" };
+  }
+  if (raw === "OK:SEQ:ON") {
+    return {
+      kind: "sequential_mode",
+      enabled: true,
+      raw,
+      isSuccess: true,
+      summaryJa: "連続再生: ON",
+    };
+  }
+  if (raw === "OK:SEQ:OFF") {
+    return {
+      kind: "sequential_mode",
+      enabled: false,
+      raw,
+      isSuccess: true,
+      summaryJa: "連続再生: OFF",
+    };
+  }
+  if (raw.startsWith("OK:VID:")) {
+    const videoId = raw.slice("OK:VID:".length);
+    return {
+      kind: "video_accepted",
+      videoId,
+      raw,
+      isSuccess: true,
+      summaryJa: `再生要求を受付: ${videoId}`,
+    };
+  }
+  if (raw.startsWith("OK:DEL:")) {
+    const videoId = raw.slice("OK:DEL:".length);
+    return {
+      kind: "deleted",
+      videoId,
+      raw,
+      isSuccess: true,
+      summaryJa: `削除完了: ${videoId}`,
+    };
+  }
+  if (raw.startsWith("OK:VOL:")) {
+    const volume = parseBoundedInt(raw.slice("OK:VOL:".length), 0, 100);
+    if (volume !== null) {
+      return {
+        kind: "volume",
+        volume,
+        raw,
+        isSuccess: true,
+        summaryJa: `音量: ${volume}%`,
+      };
+    }
+    return { kind: "unknown", raw, isSuccess: true, summaryJa: `通知受信: ${raw}` };
+  }
+  if (raw.startsWith("OK:BRT:")) {
+    const brightness = parseBoundedInt(raw.slice("OK:BRT:".length), 0, 100);
+    if (brightness !== null) {
+      return {
+        kind: "brightness",
+        brightness,
+        raw,
+        isSuccess: true,
+        summaryJa: `明るさ: ${brightness}%`,
+      };
+    }
+    return { kind: "unknown", raw, isSuccess: true, summaryJa: `通知受信: ${raw}` };
+  }
+  if (raw.startsWith("OK:LIST:")) {
+    const count = parseBoundedInt(raw.slice("OK:LIST:".length), 0, Number.MAX_SAFE_INTEGER);
+    if (count !== null) {
+      return {
+        kind: "list_started",
+        count,
+        raw,
+        isSuccess: true,
+        summaryJa: `リスト送信開始 (${count}件)`,
+      };
+    }
+    return { kind: "unknown", raw, isSuccess: true, summaryJa: `通知受信: ${raw}` };
+  }
+  if (raw.startsWith("ERR:")) {
+    return {
+      kind: "error",
+      code: raw,
+      raw,
+      isSuccess: false,
+      summaryJa: ERROR_SUMMARIES[raw] ?? `Raspberry Piエラー (${raw})`,
+    };
+  }
+
+  return { kind: "unknown", raw, isSuccess: true, summaryJa: `通知受信: ${raw}` };
+}
+
+  // --- src/bleClientManager.js ---
+const MAX_PENDING_WRITES = 4;
+const MAX_WRITE_RETRIES = 2;
+const WRITE_RETRY_DELAY_MS = 250;
+const LIST_RECEIVE_TIMEOUT_MS = 10_000;
+const RECONNECT_BACKOFF_MS = [2_000, 4_000, 8_000];
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function bytesEqual(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;
+  if (a.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < a.byteLength; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function extractBytesFromDataView(dataView) {
+  if (dataView instanceof DataView) {
+    return new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+  }
+  if (dataView instanceof Uint8Array) {
+    return dataView;
+  }
+  return new Uint8Array(0);
+}
+
+/**
+ * Checks whether the current browser environment supports Web Bluetooth.
+ * Prefers direct capability detection (`navigator.bluetooth`) over URL/origin checks
+ * so environments that expose Web Bluetooth (e.g. local `file://` in Chrome/Edge) work directly.
+ */
+function checkWebBluetoothEnvironment({
+  navigatorObj = typeof navigator !== "undefined" ? navigator : undefined,
+  windowObj = typeof window !== "undefined" ? window : undefined,
+} = {}) {
+  const isSecureContext = Boolean(windowObj?.isSecureContext);
+  const hasBluetooth = Boolean(navigatorObj?.bluetooth);
+
+  if (hasBluetooth) {
+    return {
+      supported: true,
+      isSecureContext,
+      hasBluetooth: true,
+      reason: null,
+    };
+  }
+
+  if (!isSecureContext) {
+    return {
+      supported: false,
+      isSecureContext: false,
+      hasBluetooth: false,
+      reason:
+        "navigator.bluetooth が利用できません（非セキュア環境のため制限されている可能性があります）。HTTPS・localhost、または Chrome でローカルの index.html を直接開いてお試しください。",
+    };
+  }
+
+  return {
+    supported: false,
+    isSecureContext: true,
+    hasBluetooth: false,
+    reason:
+      "このブラウザは Web Bluetooth API（navigator.bluetooth）に対応していません。Google Chrome または Microsoft Edge（Chromium 系）をご利用ください。",
+  };
+}
+
+/**
+ * Manages Web Bluetooth device selection, GATT connection, Control/List Notify
+ * subscriptions, bounded FIFO serial writes with retries, and automatic reconnect.
+ */
+class BleClientManager {
+  constructor({ onStateChange, onSendResult, onControlNotification, onPlaylistResult }) {
+    this.onStateChange = onStateChange ?? (() => {});
+    this.onSendResult = onSendResult ?? (() => {});
+    this.onControlNotification = onControlNotification ?? (() => {});
+    this.onPlaylistResult = onPlaylistResult ?? (() => {});
+
+    this.device = null;
+    this.server = null;
+    this.writeChar = null;
+    this.controlNotifyChar = null;
+    this.listNotifyChar = null;
+
+    this.connectionStatus = "disconnected";
+    this.userRequestedDisconnect = false;
+    this.reconnectAttempts = 0;
+    this.reconnectTimer = null;
+    this.listReceiveTimer = null;
+
+    this.listAssembler = new ListFrameAssembler();
+    this.pendingWrites = [];
+    this.isDrainingWrites = false;
+
+    this._boundDisconnected = this.#handleGattDisconnected.bind(this);
+    this._boundControlNotify = this.#handleControlNotify.bind(this);
+    this._boundListNotify = this.#handleListNotify.bind(this);
+  }
+
+  hasSavedDevice() {
+    return Boolean(this.device);
+  }
+
+  getDeviceName() {
+    return this.device?.name || null;
+  }
+
+  async connectWithPicker() {
+    const env = checkWebBluetoothEnvironment();
+    if (!env.supported) {
+      this.#emitState("error", { message: env.reason });
+      return;
+    }
+
+    let selectedDevice;
+    try {
+      selectedDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_UUID] }],
+      });
+    } catch (err) {
+      if (err?.name === "NotFoundError") {
+        // User cancelled the Bluetooth chooser dialog.
+        this.#emitState("disconnected", {
+          deviceName: this.device?.name || null,
+          hasDevice: Boolean(this.device),
+        });
+        return;
+      }
+      this.#emitState("error", {
+        message: this.#describeError(err, "デバイス選択に失敗しました"),
+        deviceName: this.device?.name || null,
+        hasDevice: Boolean(this.device),
+      });
+      return;
+    }
+
+    if (this.device && this.device !== selectedDevice) {
+      this.#cleanupListeners();
+      this.device.removeEventListener("gattserverdisconnected", this._boundDisconnected);
+      if (this.device.gatt?.connected) {
+        this.device.gatt.disconnect();
+      }
+    }
+
+    this.device = selectedDevice;
+    this.device.removeEventListener("gattserverdisconnected", this._boundDisconnected);
+    this.device.addEventListener("gattserverdisconnected", this._boundDisconnected);
+
+    await this.connectToDevice(selectedDevice);
+  }
+
+  async reconnect() {
+    if (!this.device) {
+      this.#emitState("error", { message: "再接続できるデバイスが選択されていません" });
+      return;
+    }
+    const env = checkWebBluetoothEnvironment();
+    if (!env.supported) {
+      this.#emitState("error", { message: env.reason });
+      return;
+    }
+    await this.connectToDevice(this.device);
+  }
+
+  async connectToDevice(device) {
+    this.#clearReconnectTimer();
+    this.#clearActiveConnectionState();
+    this.userRequestedDisconnect = false;
+
+    const deviceName = device.name || "YT-Player";
+    this.#emitState("connecting", { deviceName, hasDevice: true });
+
+    try {
+      const server = await device.gatt.connect();
+      if (this.userRequestedDisconnect || this.device !== device) {
+        if (server.connected) server.disconnect();
+        return;
+      }
+      this.server = server;
+
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const writeChar = await service.getCharacteristic(WRITE_CHAR_UUID);
+      this.writeChar = writeChar;
+
+      // Subscribe Control Notify (optional for v1.0 compatibility).
+      const controlChar = await this.#tryGetCharacteristic(service, NOTIFY_CHAR_UUID);
+      if (controlChar) {
+        this.controlNotifyChar = controlChar;
+        controlChar.addEventListener("characteristicvaluechanged", this._boundControlNotify);
+        await controlChar.startNotifications();
+      }
+
+      // Subscribe List Notify (optional for v1.0 compatibility).
+      const listChar = await this.#tryGetCharacteristic(service, LIST_NOTIFY_CHAR_UUID);
+      if (listChar) {
+        this.listNotifyChar = listChar;
+        listChar.addEventListener("characteristicvaluechanged", this._boundListNotify);
+        await listChar.startNotifications();
+      }
+
+      if (this.userRequestedDisconnect || this.device !== device) {
+        return;
+      }
+
+      this.reconnectAttempts = 0;
+      this.#emitState("ready", { deviceName, hasDevice: true });
+    } catch (err) {
+      this.#clearActiveConnectionState();
+      if (this.userRequestedDisconnect) {
+        this.#emitState("disconnected", { deviceName, hasDevice: true });
+        return;
+      }
+      this.#emitState("error", {
+        message: this.#describeError(err, "GATT接続またはNotify購読に失敗しました"),
+        deviceName,
+        hasDevice: true,
+      });
+    }
+  }
+
+  sendPayload(payloadText, bytes) {
+    let verifiedBytes;
+    try {
+      verifiedBytes = validateAndEncode(payloadText);
+    } catch (err) {
+      this.onSendResult({
+        payloadText,
+        success: false,
+        message: `ペイロード検証エラー: ${err.message}`,
+      });
+      return;
+    }
+
+    if (!bytesEqual(verifiedBytes, bytes)) {
+      this.onSendResult({
+        payloadText,
+        success: false,
+        message: "ペイロードバイト列が仕様と一致しません",
+      });
+      return;
+    }
+
+    if (this.pendingWrites.length >= MAX_PENDING_WRITES) {
+      this.pendingWrites.shift();
+    }
+    this.pendingWrites.push({ payloadText, bytes: verifiedBytes });
+
+    if (!this.isDrainingWrites) {
+      void this.#drainWriteQueue();
+    }
+  }
+
+  disconnect() {
+    this.userRequestedDisconnect = true;
+    this.reconnectAttempts = 0;
+    this.#clearReconnectTimer();
+    this.#clearActiveConnectionState();
+
+    if (this.device?.gatt?.connected) {
+      this.device.gatt.disconnect();
+    }
+
+    this.#emitState("disconnected", {
+      deviceName: this.device?.name || null,
+      hasDevice: Boolean(this.device),
+    });
+  }
+
+  async #tryGetCharacteristic(service, uuid) {
+    try {
+      return await service.getCharacteristic(uuid);
+    } catch (err) {
+      if (err?.name === "NotFoundError") {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  async #drainWriteQueue() {
+    this.isDrainingWrites = true;
+    try {
+      while (this.pendingWrites.length > 0) {
+        const request = this.pendingWrites.shift();
+        await this.#executeWriteWithRetries(request);
+      }
+    } finally {
+      this.isDrainingWrites = false;
+    }
+  }
+
+  async #executeWriteWithRetries(request) {
+    let lastError = "書き込みに失敗しました";
+
+    for (let attempt = 0; attempt <= MAX_WRITE_RETRIES; attempt += 1) {
+      if (this.connectionStatus !== "ready" || !this.writeChar || !this.server?.connected) {
+        this.onSendResult({
+          payloadText: request.payloadText,
+          success: false,
+          message: "未接続のため送信できません",
+        });
+        return;
+      }
+
+      try {
+        await this.#writeCharacteristicBytes(this.writeChar, request.bytes);
+        this.onSendResult({
+          payloadText: request.payloadText,
+          success: true,
+          message: `送信成功 (${request.bytes.byteLength} bytes)`,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === "InvalidStateError") {
+          this.onSendResult({
+            payloadText: request.payloadText,
+            success: false,
+            message: "接続が閉じられているため送信できません",
+          });
+          return;
+        }
+        lastError = this.#describeError(err, "GATT書き込みエラー");
+      }
+
+      if (attempt < MAX_WRITE_RETRIES) {
+        await sleep(WRITE_RETRY_DELAY_MS);
+      }
+    }
+
+    this.onSendResult({
+      payloadText: request.payloadText,
+      success: false,
+      message: lastError,
+    });
+  }
+
+  async #writeCharacteristicBytes(characteristic, bytes) {
+    if (
+      characteristic.properties?.write &&
+      typeof characteristic.writeValueWithResponse === "function"
+    ) {
+      await characteristic.writeValueWithResponse(bytes);
+      return;
+    }
+    if (typeof characteristic.writeValueWithoutResponse === "function") {
+      await characteristic.writeValueWithoutResponse(bytes);
+      return;
+    }
+    await characteristic.writeValue(bytes);
+  }
+
+  #handleControlNotify(event) {
+    const bytes = extractBytesFromDataView(event.target?.value);
+    const notification = parseControlNotification(bytes);
+    this.onControlNotification(notification);
+  }
+
+  #handleListNotify(event) {
+    const bytes = extractBytesFromDataView(event.target?.value);
+    const result = this.listAssembler.feed(bytes);
+    if (result.type === "started" || result.type === "in_progress") {
+      this.#restartListTimeout();
+    } else if (result.type === "completed") {
+      this.#clearListTimeout();
+      this.onPlaylistResult({ success: true, items: result.items });
+    } else if (result.type === "failed") {
+      this.#clearListTimeout();
+      this.onPlaylistResult({ success: false, message: result.reason });
+    }
+  }
+
+  #handleGattDisconnected() {
+    this.#clearActiveConnectionState();
+    const deviceName = this.device?.name || null;
+
+    if (this.userRequestedDisconnect) {
+      this.#emitState("disconnected", { deviceName, hasDevice: Boolean(this.device) });
+      return;
+    }
+
+    this.#emitState("disconnected", {
+      deviceName,
+      hasDevice: Boolean(this.device),
+      message: "デバイスから切断されました",
+    });
+    this.#scheduleReconnect();
+  }
+
+  #scheduleReconnect() {
+    if (this.userRequestedDisconnect || !this.device) return;
+    if (this.reconnectAttempts >= RECONNECT_BACKOFF_MS.length) return;
+
+    const delayMs = RECONNECT_BACKOFF_MS[this.reconnectAttempts];
+    this.reconnectAttempts += 1;
+    this.#clearReconnectTimer();
+    this.reconnectTimer = setTimeout(() => {
+      if (!this.userRequestedDisconnect && this.device) {
+        void this.connectToDevice(this.device);
+      }
+    }, delayMs);
+  }
+
+  #restartListTimeout() {
+    this.#clearListTimeout();
+    this.listReceiveTimer = setTimeout(() => {
+      this.listAssembler.reset();
+      this.onPlaylistResult({
+        success: false,
+        message: "リスト受信がタイムアウトしました",
+      });
+    }, LIST_RECEIVE_TIMEOUT_MS);
+  }
+
+  #clearListTimeout() {
+    if (this.listReceiveTimer !== null) {
+      clearTimeout(this.listReceiveTimer);
+      this.listReceiveTimer = null;
+    }
+  }
+
+  #clearReconnectTimer() {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  #cleanupListeners() {
+    if (this.controlNotifyChar) {
+      this.controlNotifyChar.removeEventListener(
+        "characteristicvaluechanged",
+        this._boundControlNotify,
+      );
+    }
+    if (this.listNotifyChar) {
+      this.listNotifyChar.removeEventListener(
+        "characteristicvaluechanged",
+        this._boundListNotify,
+      );
+    }
+  }
+
+  #clearActiveConnectionState() {
+    this.#clearListTimeout();
+    this.#cleanupListeners();
+    this.listAssembler.reset();
+    this.pendingWrites = [];
+    this.server = null;
+    this.writeChar = null;
+    this.controlNotifyChar = null;
+    this.listNotifyChar = null;
+  }
+
+  #emitState(status, detail = {}) {
+    this.connectionStatus = status;
+    this.onStateChange({
+      status,
+      deviceName: detail.deviceName ?? this.device?.name ?? null,
+      hasDevice: detail.hasDevice ?? Boolean(this.device),
+      message: detail.message ?? null,
+    });
+  }
+
+  #describeError(err, fallback) {
+    if (!err) return fallback;
+    switch (err.name) {
+      case "SecurityError":
+        return `${fallback}: セキュリティ制限により操作がブロックされました`;
+      case "NetworkError":
+        return `${fallback}: 通信エラーまたは切断が発生しました`;
+      case "InvalidStateError":
+        return `${fallback}: GATT接続が無効な状態です`;
+      case "NotSupportedError":
+        return `${fallback}: デバイスまたはブラウザがこの操作に非対応です`;
+      default:
+        return err.message ? `${fallback}: ${err.message}` : fallback;
+    }
+  }
+}
+
+  // --- src/appState.js ---
+const MAX_LOG_ENTRIES = 50;
+
+function formatTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+class AppState {
+  constructor(initialEnv) {
+    this.nextLogId = 1;
+    this.listeners = new Set();
+    this.state = {
+      envSupported: Boolean(initialEnv?.supported),
+      envReason: initialEnv?.reason ?? null,
+      connectionStatus: "disconnected", // disconnected | connecting | ready | error
+      deviceName: null,
+      hasSavedDevice: false,
+      connectionError: null,
+      videoInputText: "",
+      extractedVideoId: null,
+      inputErrorMessage: null,
+      playlist: [],
+      isLoadingPlaylist: false,
+      playlistError: null,
+      activeVideoId: null,
+      sequentialMode: false,
+      currentVolume: null,
+      currentBrightness: null,
+      lastPlaybackAction: "pause", // used for Space shortcut toggle hint
+      pendingDeleteTarget: null,
+      lastLog: null,
+      logs: [],
+    };
+  }
+
+  getState() {
+    return this.state;
+  }
+
+  subscribe(listener) {
+    this.listeners.add(listener);
+    listener(this.state);
+    return () => this.listeners.delete(listener);
+  }
+
+  update(partial) {
+    this.state = { ...this.state, ...partial };
+    for (const listener of this.listeners) {
+      listener(this.state);
+    }
+  }
+
+  appendLog(direction, payload, success, detail) {
+    const entry = {
+      id: this.nextLogId++,
+      timeText: formatTime(),
+      direction,
+      payload,
+      success,
+      detail,
+    };
+    this.update({
+      lastLog: entry,
+      logs: [entry, ...this.state.logs].slice(0, MAX_LOG_ENTRIES),
+    });
+  }
+
+  clearLogs() {
+    this.update({ lastLog: null, logs: [] });
+  }
+
+  applyControlNotification(notification) {
+    const patch = {};
+    switch (notification.kind) {
+      case "video_accepted":
+        patch.activeVideoId = notification.videoId;
+        patch.lastPlaybackAction = "play";
+        break;
+      case "play_ack":
+        patch.lastPlaybackAction = "play";
+        break;
+      case "stop_ack":
+        patch.lastPlaybackAction = "pause";
+        break;
+      case "deleted":
+        patch.playlist = this.state.playlist.filter(
+          (item) => item.videoId !== notification.videoId,
+        );
+        if (this.state.activeVideoId === notification.videoId) {
+          patch.activeVideoId = null;
+        }
+        patch.playlistError = null;
+        break;
+      case "volume":
+        patch.currentVolume = notification.volume;
+        break;
+      case "brightness":
+        patch.currentBrightness = notification.brightness;
+        break;
+      case "list_started":
+        patch.isLoadingPlaylist = true;
+        patch.playlistError = null;
+        break;
+      case "sequential_mode":
+        patch.sequentialMode = notification.enabled;
+        break;
+      case "error":
+        if (notification.code === "ERR:PROTECTED" || notification.code === "ERR:NOT_FOUND") {
+          patch.playlistError = notification.summaryJa;
+        }
+        break;
+      default:
+        break;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      this.update(patch);
+    }
+    this.appendLog("RX", notification.raw, notification.isSuccess, notification.summaryJa);
+  }
+}
+
+  // --- src/uiRenderer.js ---
+/**
+ * Pure DOM renderer using textContent exclusively to prevent XSS.
+ */
+class UiRenderer {
+  constructor(handlers) {
+    this.handlers = handlers;
+    this.el = {
+      envBanner: document.getElementById("env-banner"),
+      envReason: document.getElementById("env-reason"),
+      statusDot: document.getElementById("status-dot"),
+      statusLabel: document.getElementById("status-label"),
+      deviceInfo: document.getElementById("device-info"),
+      connectionError: document.getElementById("connection-error"),
+      btnConnect: document.getElementById("btn-connect"),
+      btnReconnect: document.getElementById("btn-reconnect"),
+      btnDisconnect: document.getElementById("btn-disconnect"),
+      videoInput: document.getElementById("video-input"),
+      btnPaste: document.getElementById("btn-paste"),
+      btnClearInput: document.getElementById("btn-clear-input"),
+      extractedBadge: document.getElementById("extracted-badge"),
+      inputError: document.getElementById("input-error"),
+      btnSendVideo: document.getElementById("btn-send-video"),
+      btnPlay: document.getElementById("btn-play"),
+      btnStop: document.getElementById("btn-stop"),
+      btnPrev: document.getElementById("btn-prev"),
+      btnNext: document.getElementById("btn-next"),
+      seqSwitch: document.getElementById("seq-switch"),
+      seqLabel: document.getElementById("seq-label"),
+      btnVolDown: document.getElementById("btn-vol-down"),
+      btnVolUp: document.getElementById("btn-vol-up"),
+      volValue: document.getElementById("vol-value"),
+      btnBrtDown: document.getElementById("btn-brt-down"),
+      btnBrtUp: document.getElementById("btn-brt-up"),
+      brtValue: document.getElementById("brt-value"),
+      playlistHeading: document.getElementById("playlist-heading"),
+      btnRefreshList: document.getElementById("btn-refresh-list"),
+      playlistProgress: document.getElementById("playlist-progress"),
+      playlistError: document.getElementById("playlist-error"),
+      playlistEmpty: document.getElementById("playlist-empty"),
+      playlistList: document.getElementById("playlist-list"),
+      btnClearLogs: document.getElementById("btn-clear-logs"),
+      lastLogBox: document.getElementById("last-log-box"),
+      lastLogTitle: document.getElementById("last-log-title"),
+      lastLogDetail: document.getElementById("last-log-detail"),
+      logEmpty: document.getElementById("log-empty"),
+      logList: document.getElementById("log-list"),
+      deleteDialog: document.getElementById("delete-dialog"),
+      deleteTitle: document.getElementById("delete-title"),
+      deleteId: document.getElementById("delete-id"),
+      deleteProtectedNote: document.getElementById("delete-protected-note"),
+    };
+  }
+
+  render(state) {
+    const isReady = state.connectionStatus === "ready";
+    const isConnecting = state.connectionStatus === "connecting";
+
+    // Environment banner
+    this.el.envBanner.hidden = state.envSupported;
+    if (!state.envSupported) {
+      this.el.envReason.textContent = state.envReason || "";
+    }
+
+    // Connection card
+    const statusMap = {
+      disconnected: { label: "未接続", cls: "dot-disconnected" },
+      connecting: { label: "接続中", cls: "dot-connecting" },
+      ready: { label: "接続済み", cls: "dot-ready" },
+      error: { label: "エラー", cls: "dot-error" },
+    };
+    const meta = statusMap[state.connectionStatus] ?? statusMap.disconnected;
+    this.el.statusDot.className = `status-dot ${meta.cls}`;
+    this.el.statusLabel.textContent = `BLE状態: ${meta.label}`;
+    this.el.deviceInfo.textContent = state.deviceName
+      ? `デバイス: ${state.deviceName}`
+      : "Raspberry Pi (Service 8f4c2a10-...)";
+
+    this.el.connectionError.hidden = !state.connectionError;
+    this.el.connectionError.textContent = state.connectionError || "";
+
+    this.el.btnConnect.disabled = !state.envSupported || isConnecting;
+    this.el.btnReconnect.disabled = !state.envSupported || !state.hasSavedDevice || isReady || isConnecting;
+    this.el.btnDisconnect.disabled = !isReady && !isConnecting;
+
+    // Video input section
+    if (this.el.videoInput.value !== state.videoInputText) {
+      this.el.videoInput.value = state.videoInputText;
+    }
+    this.el.btnClearInput.disabled = state.videoInputText.length === 0;
+    this.el.extractedBadge.hidden = !state.extractedVideoId;
+    if (state.extractedVideoId) {
+      this.el.extractedBadge.textContent = `抽出ID: ${state.extractedVideoId}`;
+    }
+    this.el.inputError.hidden = !state.inputErrorMessage;
+    this.el.inputError.textContent = state.inputErrorMessage || "";
+
+    this.el.btnSendVideo.disabled = !isReady || !state.extractedVideoId;
+    this.el.btnSendVideo.textContent = state.extractedVideoId
+      ? `動画IDを送信（VID:${state.extractedVideoId}）`
+      : "動画IDを送信";
+
+    // Command controls
+    for (const btn of [
+      this.el.btnPlay,
+      this.el.btnStop,
+      this.el.btnPrev,
+      this.el.btnNext,
+      this.el.btnVolDown,
+      this.el.btnVolUp,
+      this.el.btnBrtDown,
+      this.el.btnBrtUp,
+    ]) {
+      btn.disabled = !isReady;
+    }
+    this.el.seqSwitch.disabled = !isReady;
+    this.el.seqSwitch.checked = state.sequentialMode;
+    this.el.seqLabel.textContent = state.sequentialMode
+      ? "ON (CMD:SEQ_ON)"
+      : "OFF (CMD:SEQ_OFF)";
+
+    this.el.volValue.textContent = state.currentVolume !== null ? `${state.currentVolume}%` : "--";
+    this.el.brtValue.textContent = state.currentBrightness !== null ? `${state.currentBrightness}%` : "--";
+
+    // Playlist section
+    this.el.playlistHeading.textContent = `再生リスト (${state.playlist.length}件)`;
+    this.el.btnRefreshList.disabled = !isReady || state.isLoadingPlaylist;
+    this.el.playlistProgress.hidden = !state.isLoadingPlaylist;
+    this.el.playlistError.hidden = !state.playlistError;
+    this.el.playlistError.textContent = state.playlistError || "";
+    this.el.playlistEmpty.hidden = state.playlist.length > 0 || state.isLoadingPlaylist;
+    this.#renderPlaylistItems(state, isReady);
+
+    // Logs section
+    this.#renderLogs(state);
+
+    // Delete confirm dialog
+    this.#renderDeleteDialog(state.pendingDeleteTarget);
+  }
+
+  #renderPlaylistItems(state, isReady) {
+    const fragment = document.createDocumentFragment();
+    for (const entry of state.playlist) {
+      const isActive = entry.videoId === state.activeVideoId;
+      const row = document.createElement("li");
+      row.className = isActive ? "playlist-row active" : "playlist-row";
+
+      const info = document.createElement("div");
+      info.className = "playlist-info";
+      if (isReady) {
+        info.classList.add("clickable");
+        info.setAttribute("role", "button");
+        info.tabIndex = 0;
+        info.addEventListener("click", () => this.handlers.onPlayItem(entry));
+        info.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            this.handlers.onPlayItem(entry);
+          }
+        });
+      }
+
+      const title = document.createElement("div");
+      title.className = "playlist-title";
+      title.textContent = entry.title;
+
+      const meta = document.createElement("div");
+      meta.className = "playlist-meta";
+
+      const idSpan = document.createElement("span");
+      idSpan.className = "mono";
+      idSpan.textContent = entry.videoId;
+      meta.appendChild(idSpan);
+
+      if (entry.isLikelyLocal) {
+        const localBadge = document.createElement("span");
+        localBadge.className = "badge badge-local";
+        localBadge.textContent = "ローカル";
+        meta.appendChild(localBadge);
+      }
+      if (isActive) {
+        const activeBadge = document.createElement("span");
+        activeBadge.className = "badge badge-active";
+        activeBadge.textContent = "選択中";
+        meta.appendChild(activeBadge);
+      }
+
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      const actions = document.createElement("div");
+      actions.className = "playlist-actions";
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "btn btn-tonal btn-sm";
+      playBtn.textContent = "再生";
+      playBtn.disabled = !isReady;
+      playBtn.addEventListener("click", () => this.handlers.onPlayItem(entry));
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = entry.isLikelyLocal ? "btn btn-text btn-sm muted" : "btn btn-text btn-sm danger";
+      delBtn.textContent = "削除";
+      delBtn.disabled = !isReady;
+      delBtn.addEventListener("click", () => this.handlers.onDeleteRequested(entry));
+
+      actions.appendChild(playBtn);
+      actions.appendChild(delBtn);
+
+      row.appendChild(info);
+      row.appendChild(actions);
+      fragment.appendChild(row);
+    }
+
+    this.el.playlistList.replaceChildren(fragment);
+  }
+
+  #renderLogs(state) {
+    if (state.lastLog) {
+      this.el.lastLogBox.hidden = false;
+      this.el.lastLogBox.className = state.lastLog.success
+        ? "last-log success"
+        : "last-log failure";
+      this.el.lastLogTitle.textContent =
+        `直近 [${state.lastLog.direction}]: ${state.lastLog.payload} (${state.lastLog.success ? "OK" : "NG"})`;
+      this.el.lastLogDetail.textContent = `${state.lastLog.timeText} - ${state.lastLog.detail}`;
+    } else {
+      this.el.lastLogBox.hidden = true;
+    }
+
+    this.el.logEmpty.hidden = state.logs.length > 0;
+    const fragment = document.createDocumentFragment();
+    for (const entry of state.logs) {
+      const li = document.createElement("li");
+      li.className = "log-row";
+
+      const time = document.createElement("span");
+      time.className = "log-time mono";
+      time.textContent = entry.timeText;
+
+      const dir = document.createElement("span");
+      dir.className = entry.direction === "TX" ? "log-dir tx mono" : "log-dir rx mono";
+      dir.textContent = `[${entry.direction}]`;
+
+      const payload = document.createElement("span");
+      payload.className = "log-payload mono";
+      payload.textContent = entry.payload;
+
+      const status = document.createElement("span");
+      status.className = entry.success ? "log-status ok" : "log-status ng";
+      status.textContent = entry.success ? "OK" : "NG";
+
+      const detail = document.createElement("span");
+      detail.className = "log-detail";
+      detail.textContent = entry.detail;
+
+      li.append(time, dir, payload, status, detail);
+      fragment.appendChild(li);
+    }
+    this.el.logList.replaceChildren(fragment);
+  }
+
+  #renderDeleteDialog(target) {
+    const dialog = this.el.deleteDialog;
+    if (target) {
+      this.el.deleteTitle.textContent = `「${target.title}」を削除しますか？`;
+      this.el.deleteId.textContent = `ID: ${target.videoId}`;
+      this.el.deleteProtectedNote.hidden = !target.isLikelyLocal;
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }
+}
+
+  // --- src/main.js ---
+const env = checkWebBluetoothEnvironment();
+const appState = new AppState(env);
+let wasReady = false;
+
+function sendCommand(command) {
+  const bytes = buildCommandPayload(command);
+  bleClient.sendPayload(toCommandPayload(command), bytes);
+}
+
+function sendVideoId(videoId) {
+  let bytes;
+  try {
+    bytes = buildVideoIdPayload(videoId);
+  } catch (err) {
+    appState.update({ inputErrorMessage: err.message });
+    return;
+  }
+  bleClient.sendPayload(`VID:${videoId}`, bytes);
+}
+
+function requestPlaylist() {
+  if (appState.getState().connectionStatus !== "ready") return;
+  appState.update({ isLoadingPlaylist: true, playlistError: null });
+  sendCommand(CommandType.LIST);
+}
+
+const bleClient = new BleClientManager({
+  onStateChange: ({ status, deviceName, hasDevice, message }) => {
+    const isNowReady = status === "ready";
+    const transitionedToReady = isNowReady && !wasReady;
+    wasReady = isNowReady;
+
+    appState.update({
+      connectionStatus: status,
+      deviceName,
+      hasSavedDevice: hasDevice,
+      connectionError: status === "error" ? message : null,
+      isLoadingPlaylist: isNowReady ? appState.getState().isLoadingPlaylist : false,
+    });
+
+    if (transitionedToReady) {
+      requestPlaylist();
+    }
+  },
+  onSendResult: ({ payloadText, success, message }) => {
+    appState.appendLog("TX", payloadText, success, message);
+  },
+  onControlNotification: (notification) => {
+    appState.applyControlNotification(notification);
+  },
+  onPlaylistResult: (result) => {
+    if (result.success) {
+      appState.update({
+        playlist: result.items,
+        isLoadingPlaylist: false,
+        playlistError: null,
+      });
+      appState.appendLog("RX", "LIST", true, `${result.items.length}件を受信`);
+    } else {
+      appState.update({
+        isLoadingPlaylist: false,
+        playlistError: result.message,
+      });
+      appState.appendLog("RX", "LIST", false, result.message);
+    }
+  },
+});
+
+const renderer = new UiRenderer({
+  onPlayItem: (entry) => {
+    appState.update({
+      videoInputText: entry.videoId,
+      extractedVideoId: entry.videoId,
+      inputErrorMessage: null,
+      playlistError: null,
+    });
+    sendVideoId(entry.videoId);
+  },
+  onDeleteRequested: (entry) => {
+    appState.update({ pendingDeleteTarget: entry });
+  },
+});
+
+appState.subscribe((snapshot) => renderer.render(snapshot));
+
+function applyVideoInput(rawText) {
+  const extracted = extractVideoIdOrRaw(rawText);
+  appState.update({
+    videoInputText: rawText,
+    extractedVideoId: extracted,
+    inputErrorMessage:
+      rawText.trim().length > 0 && extracted === null
+        ? "有効なYouTube URLまたは11文字の動画IDではありません"
+        : null,
+  });
+}
+
+// Button bindings
+document.getElementById("btn-connect").addEventListener("click", () => {
+  void bleClient.connectWithPicker();
+});
+document.getElementById("btn-reconnect").addEventListener("click", () => {
+  void bleClient.reconnect();
+});
+document.getElementById("btn-disconnect").addEventListener("click", () => {
+  bleClient.disconnect();
+});
+
+const videoInput = document.getElementById("video-input");
+videoInput.addEventListener("input", () => {
+  applyVideoInput(videoInput.value);
+});
+
+document.getElementById("btn-clear-input").addEventListener("click", () => {
+  appState.update({
+    videoInputText: "",
+    extractedVideoId: null,
+    inputErrorMessage: null,
+  });
+});
+
+document.getElementById("btn-paste").addEventListener("click", async () => {
+  if (!navigator.clipboard?.readText) {
+    appState.update({
+      inputErrorMessage: "このブラウザではクリップボード自動読取が利用できません",
+    });
+    return;
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    applyVideoInput(text);
+  } catch {
+    appState.update({
+      inputErrorMessage: "クリップボードの読み取りが拒否されました（Ctrl+Vで貼り付けてください）",
+    });
+  }
+});
+
+document.getElementById("btn-send-video").addEventListener("click", () => {
+  const videoId = appState.getState().extractedVideoId;
+  if (!videoId) {
+    appState.update({
+      inputErrorMessage: "有効なYouTube URLまたは11文字の動画IDを入力してください",
+    });
+    return;
+  }
+  sendVideoId(videoId);
+});
+
+// Drag & Drop support on the video drop zone
+const dropZone = document.getElementById("drop-zone");
+dropZone.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  dropZone.classList.add("drag-over");
+});
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("drag-over");
+});
+dropZone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  dropZone.classList.remove("drag-over");
+  const dropped =
+    event.dataTransfer?.getData("text/uri-list") ||
+    event.dataTransfer?.getData("text/plain") ||
+    "";
+  if (dropped) {
+    applyVideoInput(dropped);
+  }
+});
+
+// Playback & step command bindings
+document.getElementById("btn-play").addEventListener("click", () => sendCommand(CommandType.PLAY));
+document.getElementById("btn-stop").addEventListener("click", () => sendCommand(CommandType.STOP));
+document.getElementById("btn-prev").addEventListener("click", () => sendCommand(CommandType.PREV));
+document.getElementById("btn-next").addEventListener("click", () => sendCommand(CommandType.NEXT));
+document
+  .getElementById("btn-vol-down")
+  .addEventListener("click", () => sendCommand(CommandType.VOL_DOWN));
+document
+  .getElementById("btn-vol-up")
+  .addEventListener("click", () => sendCommand(CommandType.VOL_UP));
+document
+  .getElementById("btn-brt-down")
+  .addEventListener("click", () => sendCommand(CommandType.BRT_DOWN));
+document
+  .getElementById("btn-brt-up")
+  .addEventListener("click", () => sendCommand(CommandType.BRT_UP));
+
+document.getElementById("seq-switch").addEventListener("change", (event) => {
+  const enabled = Boolean(event.target.checked);
+  sendCommand(enabled ? CommandType.SEQ_ON : CommandType.SEQ_OFF);
+});
+
+document.getElementById("btn-refresh-list").addEventListener("click", requestPlaylist);
+document.getElementById("btn-clear-logs").addEventListener("click", () => appState.clearLogs());
+
+// Delete confirmation modal
+const deleteDialog = document.getElementById("delete-dialog");
+document.getElementById("btn-delete-cancel").addEventListener("click", () => {
+  appState.update({ pendingDeleteTarget: null });
+});
+document.getElementById("btn-delete-confirm").addEventListener("click", () => {
+  const target = appState.getState().pendingDeleteTarget;
+  appState.update({ pendingDeleteTarget: null, playlistError: null });
+  if (!target) return;
+
+  let bytes;
+  try {
+    bytes = buildDeletePayload(target.videoId);
+  } catch (err) {
+    appState.update({ playlistError: err.message });
+    return;
+  }
+  bleClient.sendPayload(`DEL:${target.videoId}`, bytes);
+});
+deleteDialog.addEventListener("cancel", () => {
+  appState.update({ pendingDeleteTarget: null });
+});
+
+// Keyboard shortcuts (ignored when typing in inputs or dialog is open)
+window.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (deleteDialog.open) return;
+
+  const state = appState.getState();
+  if (state.connectionStatus !== "ready") return;
+
+  switch (event.key) {
+    case " ":
+      event.preventDefault();
+      sendCommand(
+        state.lastPlaybackAction === "play" ? CommandType.STOP : CommandType.PLAY,
+      );
+      break;
+    case "ArrowLeft":
+    case "p":
+    case "P":
+      event.preventDefault();
+      sendCommand(CommandType.PREV);
+      break;
+    case "ArrowRight":
+    case "n":
+    case "N":
+      event.preventDefault();
+      sendCommand(CommandType.NEXT);
+      break;
+    case "ArrowUp":
+    case "+":
+      event.preventDefault();
+      sendCommand(CommandType.VOL_UP);
+      break;
+    case "ArrowDown":
+    case "-":
+      event.preventDefault();
+      sendCommand(CommandType.VOL_DOWN);
+      break;
+    case "]":
+      event.preventDefault();
+      sendCommand(CommandType.BRT_UP);
+      break;
+    case "[":
+      event.preventDefault();
+      sendCommand(CommandType.BRT_DOWN);
+      break;
+    case "r":
+    case "R":
+      event.preventDefault();
+      requestPlaylist();
+      break;
+    default:
+      break;
+  }
+});
+
+// URL query parameter support (?v=<id> or ?url=<youtube_url>)
+const params = new URLSearchParams(window.location.search);
+const initialQueryValue = params.get("v") || params.get("url");
+if (initialQueryValue) {
+  applyVideoInput(initialQueryValue);
+}
+
+})();
+  </script>
+</body>
+</html>
